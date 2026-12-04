@@ -19,14 +19,18 @@ Z95 = 1.959963984540054
 
 def pass_hat_k(c: int, n: int, k: int) -> float:
     """Unbiased estimator of P(all k i.i.d. trials pass). Raise ValueError unless 0 <= c <= n and 1 <= k <= n."""
-    # TODO(Block 3.1 – pass^k): unbiased estimator C(c,k)/C(n,k)
-    raise NotImplementedError("TODO(Block 3.1 – pass^k)")
+    if any(type(x) is not int for x in (c, n, k)) or not (0 <= c <= n and 1 <= k <= n):
+        raise ValueError("require integer 0 <= c <= n and 1 <= k <= n")
+    return math.comb(c, k) / math.comb(n, k) if c >= k else 0.0
 
 
 def per_task_counts(records: list[dict]) -> dict[str, tuple[int, int]]:
     """{task_id: (c, n)} computed on FINAL attempts."""
-    # TODO(Block 3.2 – per-task counts): (passed trials, trials) per task from final attempts
-    raise NotImplementedError("TODO(Block 3.2 – per-task counts)")
+    counts = defaultdict(lambda: [0, 0])
+    for (tid, _), rec in final_attempts(records).items():
+        counts[tid][0] += rec["status"] == "pass"
+        counts[tid][1] += 1
+    return {tid: tuple(count) for tid, count in counts.items()}
 
 
 def pass_k_values(counts: dict[str, tuple[int, int]], k: int) -> list[float]:
@@ -41,14 +45,24 @@ def bootstrap_ci(values: list[float], n_boot: int = 2000, seed: int = 20261203, 
         means = np.asarray(values)[idx].mean(axis=1)
         lo, hi = np.percentile(means, [100*alpha/2, 100*(1-alpha/2)])
     """
-    # TODO(Block 3.3 – bootstrap CI): exactly the procedure in the docstring
-    raise NotImplementedError("TODO(Block 3.3 – bootstrap CI)")
+    if not values or n_boot < 1 or not 0 < alpha < 1:
+        raise ValueError("bootstrap requires values, positive n_boot and 0 < alpha < 1")
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(values), size=(n_boot, len(values)))
+    means = np.asarray(values)[idx].mean(axis=1)
+    lo, hi = np.percentile(means, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return float(lo), float(hi)
 
 
 def wilson_ci(successes: int, total: int, z: float = Z95) -> tuple[float, float]:
     """Wilson score interval for a binomial proportion."""
-    # TODO(Block 3.4 – Wilson CI): Wilson score interval
-    raise NotImplementedError("TODO(Block 3.4 – Wilson CI)")
+    if total <= 0 or not 0 <= successes <= total or z <= 0:
+        raise ValueError("invalid binomial counts or z")
+    p, z2 = successes / total, z * z
+    denominator = 1 + z2 / total
+    center = (p + z2 / (2 * total)) / denominator
+    half = z * math.sqrt(p * (1 - p) / total + z2 / (4 * total * total)) / denominator
+    return max(0.0, center - half), min(1.0, center + half)
 
 
 # --------------------------------------------------------------------------------------------- money
@@ -60,14 +74,17 @@ def alias_to_snapshot(registry: dict) -> dict[str, str]:
 def agent_cost_usd(rec: dict, registry: dict, pricing: dict) -> float:
     """Target-agent cost of ONE attempt. Logs carry the ALIAS -> resolve to the snapshot to find the price.
     ``agent_tokens.input`` INCLUDES ``cached_input`` (billed at the cached price)."""
-    # TODO(Block 3.5 – agent cost): price one attempt of the target agent
-    raise NotImplementedError("TODO(Block 3.5 – agent cost)")
+    snapshot = alias_to_snapshot(registry)[rec["config"]["target_model"]]
+    price, tokens = pricing["snapshots"][snapshot], rec["agent_tokens"]
+    return ((tokens["input"] - tokens["cached_input"]) * price["input"]
+            + tokens["cached_input"] * price["cached_input"] + tokens["output"] * price["output"]) / 1e6
 
 
 def sim_cost_usd(rec: dict, registry: dict, pricing: dict) -> float:
     """User-simulator cost of ONE attempt (eval overhead, never cached)."""
-    # TODO(Block 3.6 – simulator cost): price one attempt of the user simulator
-    raise NotImplementedError("TODO(Block 3.6 – simulator cost)")
+    snapshot = alias_to_snapshot(registry)[rec["config"]["user_simulator"]]
+    price, tokens = pricing["snapshots"][snapshot], rec["sim_tokens"]
+    return (tokens["input"] * price["input"] + tokens["output"] * price["output"]) / 1e6
 
 
 def unit_economics(records: list[dict], registry: dict, pricing: dict) -> dict:
@@ -83,14 +100,31 @@ def unit_economics(records: list[dict], registry: dict, pricing: dict) -> dict:
       full_run_cost_usd = agent_cost_total_usd + eval_overhead_usd
     If n_solved == 0 the per-solved values are float('inf').
     """
-    # TODO(Block 3.7 – unit economics): cost and latency per solved task, P50/P95, eval overhead
-    raise NotImplementedError("TODO(Block 3.7 – unit economics)")
+    final = final_attempts(records)
+    solved = {key for key, rec in final.items() if rec["status"] == "pass"}
+    agent_cost = sum(agent_cost_usd(rec, registry, pricing) for rec in records)
+    overhead = sum(sim_cost_usd(rec, registry, pricing) for rec in records)
+    latency = defaultdict(float)
+    for rec in records:
+        latency[rec["task_id"], rec["trial"]] += rec["wall_clock_sec"]
+    wall = sum(latency.values())
+    p50, p95 = (np.percentile([latency[key] for key in sorted(solved)], [50, 95])
+                if solved else (float("inf"), float("inf")))
+    return {"n_attempts": len(records), "n_trials": len(final), "n_solved": len(solved),
+            "agent_cost_total_usd": agent_cost, "eval_overhead_usd": overhead,
+            "cost_per_solved_task_usd": agent_cost / len(solved) if solved else float("inf"),
+            "wall_clock_total_sec": wall,
+            "latency_per_solved_task_sec": wall / len(solved) if solved else float("inf"),
+            "p50_latency_sec": float(p50), "p95_latency_sec": float(p95),
+            "full_run_cost_usd": agent_cost + overhead}
 
 
 def reliability(records: list[dict], k: int) -> dict:
     """pass^1 (+ Wilson CI over all trials, + bootstrap CI), pass^k (+ bootstrap CI) and the pass^j curve
     for j = 1..min n. Requires every task to have n >= k trials (raise ValueError otherwise)."""
     counts = per_task_counts(records)
+    if not counts:
+        raise ValueError("reliability requires at least one completed trial")
     if any(n < k for _, n in counts.values()):
         raise ValueError("some task has fewer than k trials — rerun before reporting pass^k")
     v1, vk = pass_k_values(counts, 1), pass_k_values(counts, k)

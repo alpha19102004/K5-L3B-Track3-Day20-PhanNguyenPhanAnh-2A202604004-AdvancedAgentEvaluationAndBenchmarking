@@ -1,0 +1,68 @@
+{
+  "checks": {
+    "pinned_inputs_and_preflight": "passed",
+    "all_attempts_fresh_db_replay_hashes_costs_and_budgets": "passed",
+    "ofat_identical_pairs_and_zero_replication_residual": "passed",
+    "baseline_metrics_and_one_bucket_per_failed_trial": "passed",
+    "manifest_valid_and_harness_clean": "passed",
+    "report_preserves_completed_team_notes": "passed",
+    "required_submission_artifacts": "passed"
+  },
+  "pytest": {
+    "passed": 39,
+    "public_tests": 29,
+    "regression_cases": 10
+  },
+  "runs": [
+    {
+      "run": "runs/baseline_dev",
+      "attempts": 190,
+      "trials": 180,
+      "spent_usd": 2.435084
+    },
+    {
+      "run": "runs/ofat/run0_h-team_s-local_m-team",
+      "attempts": 104,
+      "trials": 100,
+      "spent_usd": 0.770225
+    },
+    {
+      "run": "runs/ofat/run1_h-ref_s-local_m-team",
+      "attempts": 104,
+      "trials": 100,
+      "spent_usd": 0.411592
+    },
+    {
+      "run": "runs/ofat/run2_h-ref_s-ref_m-team",
+      "attempts": 105,
+      "trials": 100,
+      "spent_usd": 1.339602
+    },
+    {
+      "run": "runs/ofat/run3_h-ref_s-ref_m-ref",
+      "attempts": 102,
+      "trials": 100,
+      "spent_usd": 2.95253
+    },
+    {
+      "run": "runs/pilot_3tasks",
+      "attempts": 3,
+      "trials": 3,
+      "spent_usd": 0.035362
+    }
+  ],
+  "artifact_sha256": {
+    "baseline_manifest.yaml": "3d9f4286b7543705e22096be05761c8baf2e30f3ec7ecda2bb82d7c17ee4fec1",
+    "report_individual.md": "571dbb52428cafe6d4f883894e4cd29caa99457dd3d637e76152c5a37c3b8ec3",
+    "reports/audit_60_trajectories.csv": "ed34ba4c109f89435b66d1e075cbc1d942093de4c95e3cc1afdef482014d7418",
+    "reports/audit_exclusions.json": "bf2123afda09b15f520efe28f5efcd9149adbb0da91f715cb7310337d8496e3b",
+    "reports/ofat_attribution.csv": "ebed135de0c829587b5521e33964f436cf5c1e3e1d241e96e544fbde5aaa8c3f",
+    "reports/waterfall_gap.png": "3060d3e0f8de9a592baa52bd5b4dedee76c9b1e2e9a9a2e97e10cdb4fb37f64d",
+    "reports/ofat_commentary.md": "76e1571c722ce52dcba8c2c4acfd79a017d53016448375400591e9e5a50a7124",
+    "reports/baseline_metrics.json": "83a9249352b761d77f0acba80d59166514e2d1456c0356fb6b4940685e12d88d",
+    "reports/failure_breakdown.csv": "1044a5748d17d3f139e4fd3fb86d4df80432f2f0305da42638db3dcfe7e2b2d8",
+    "reports/failure_priority.csv": "141faabf3a05fc322cd97070d1763b3f3fe9ad15ed8c783b14cea174a6881dc6",
+    "reports/manual_audit_notes.md": "9879131a49b9adfdd8ccfa8526d9fed54f23abacbaaadae918a0f7c84e7e030c",
+    "slices/retail_dev_clean_task_ids.json": "0005df8ffca21fe17e00a4992060785916b50658a565db7492b61c57d781a9a4"
+  }
+}

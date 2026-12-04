@@ -1,0 +1,10 @@
+# Pinned hashes are calculated from the original LF bytes on every platform.
+agent_harness/** text eol=lf
+benchmarks/** text eol=lf
+slices/** text eol=lf
+requirements.lock text eol=lf
+baseline_manifest.yaml text eol=lf
+report_individual*.md text eol=lf
+reports/** text eol=lf
+runs/** text eol=lf
+*.png -text
